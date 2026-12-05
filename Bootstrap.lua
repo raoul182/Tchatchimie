@@ -3,10 +3,10 @@ local TC = {}
 _G.TchatchimieUI = TC
 
 TC.name = addonName or "Tchatchimie"
-TC.version = "0.3.0-alpha8"
-TC.demoOnly = true
+TC.version = "0.3.0-alpha10"
+
 TC.activeTab = "general"
-TC.activeThread = "general"
+
 
 local loader = CreateFrame("Frame")
 loader:RegisterEvent("ADDON_LOADED")
@@ -49,6 +49,7 @@ loader:SetScript("OnEvent", function(_, _, loadedName)
 
         if TC.frame then
             TC.frame:Show()
+            if TC.messageScroll then TC.messageScroll:AppendMessages() end
         end
     end
 end)

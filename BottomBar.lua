@@ -23,7 +23,6 @@ function TC.BuildBottomBar(parent, leftWidth, width)
         end
     end
     active = active or TC.tabs[1]
-    table.sort(remaining, function(a, b) return (a.unread or 0) > (b.unread or 0) end)
     TC.activeTabColor = active.color
 
     local function makeTab(tab, selected, tabWidth)
@@ -36,18 +35,13 @@ function TC.BuildBottomBar(parent, leftWidth, width)
             curveFill:SetSize(TAB_HEIGHT, TAB_HEIGHT)
             curveFill:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
             curveFill:SetTexture("Interface\\AddOns\\Tchatchimie\\Textures\\ActiveCurveFill.tga")
-            curveFill:SetVertexColor(color[1] * 0.22, color[2] * 0.22, color[3] * 0.22, 1)
+            curveFill:SetVertexColor(color[1] * 0.34, color[2] * 0.34, color[3] * 0.34, 1)
 
             local strip = b:CreateTexture(nil, "ARTWORK")
             strip:SetPoint("TOPLEFT", b, "TOPLEFT", TAB_HEIGHT, 0)
             strip:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
             strip:SetTexture("Interface\\AddOns\\Tchatchimie\\Textures\\ActiveTabStrip.tga")
-            strip:SetVertexColor(color[1] * 0.22, color[2] * 0.22, color[3] * 0.22, 1)
-
-            local curveTrim = b:CreateTexture(nil, "OVERLAY")
-            curveTrim:SetSize(TAB_HEIGHT, TAB_HEIGHT)
-            curveTrim:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
-            curveTrim:SetTexture("Interface\\AddOns\\Tchatchimie\\Textures\\ActiveCurveTrim.tga")
+            strip:SetVertexColor(color[1] * 0.32, color[2] * 0.32, color[3] * 0.32, 1)
 
             local rightEdge = b:CreateTexture(nil, "OVERLAY")
             rightEdge:SetWidth(1)
@@ -82,7 +76,12 @@ function TC.BuildBottomBar(parent, leftWidth, width)
         b:SetScript("OnClick", function()
             if TC.activeTab ~= tab.key then
                 TC.activeTab = tab.key
+                TC.activeThread = nil
                 TC.RebuildFrame()
+            elseif TC.activeThread and TC.RefreshConversation then
+                TC.activeThread = nil
+                for _, row in ipairs(TC.sidebarRows) do row.bg:SetColorTexture(0.58, 0.35, 0.06, 0) end
+                TC.RefreshConversation(nil)
             end
         end)
         b:SetScript("OnEnter", function(self)

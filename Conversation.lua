@@ -138,7 +138,7 @@ local function createMessage(parent, message, width, y, tabColor, grouped)
         meta:SetJustifyH(own and "RIGHT" or "LEFT")
         meta:SetJustifyV("TOP")
         meta:SetWordWrap(true)
-        makePortrait(row, message.portrait, own and "RIGHT" or "LEFT", width, bubbleTop)
+        if message.portrait then makePortrait(row, message.portrait, own and "RIGHT" or "LEFT", width, bubbleTop) end
     end
 
     return rowHeight
@@ -163,15 +163,27 @@ function TC.BuildConversation(parent, width, height, view, tabColor)
     local y = -5
     local total = 0
     local previous
-    for _, message in ipairs(view.messages or {}) do
-        local grouped = not message.system and previous ~= nil and previous.author == message.author and previous.class == message.class and previous.own == message.own
-        local rowHeight = createMessage(child, message, width - 18, y, tabColor, grouped)
-        local gap = grouped and GROUP_GAP or SPEAKER_GAP
-        y = y - rowHeight - gap
-        total = total + rowHeight + gap
-        if message.system then previous = nil else previous = message end
+    local rendered = 0
+    function scroll:AppendMessages()
+        local _, maximum = self.slider:GetMinMaxValues()
+        local atEnd = self.slider:GetValue() >= maximum - 1
+        for index = rendered + 1, #view.messages do
+            local message = view.messages[index]
+            local grouped = not message.system and previous ~= nil and previous.conversation == message.conversation and previous.author == message.author and previous.class == message.class and previous.own == message.own
+            local rowHeight = createMessage(child, message, width - 18, y, tabColor, grouped)
+            local gap = grouped and GROUP_GAP or SPEAKER_GAP
+            y = y - rowHeight - gap
+            total = total + rowHeight + gap
+            if message.system then previous = nil else previous = message end
+        end
+        rendered = #view.messages
+        TC.SetScrollContent(self, total + 8)
+        if atEnd then
+            local _, bottom = self.slider:GetMinMaxValues()
+            self.slider:SetValue(bottom)
+        end
     end
-    TC.SetScrollContent(scroll, total + 8)
+    scroll:AppendMessages()
     TC.conversationFrames = { titleLine, scroll }
     return scroll
 end

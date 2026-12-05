@@ -1,11 +1,12 @@
 ## Interface: 16001
 ## Title: Tchatchimie
-## Notes: Aperçu graphique de la refondation — données fictives uniquement.
-## Version: 0.3.0-alpha8
+## Notes: Réception du chat natif — phase 3.1.
+## Version: 0.3.0-alpha10
 ## SavedVariables: TchatchimieV3DB
 
 Bootstrap.lua
-DemoData.lua
+ChatViews.lua
+ChatReception.lua
 Widgets.lua
 Sidebar.lua
 Conversation.lua

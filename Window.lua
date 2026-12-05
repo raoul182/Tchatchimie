@@ -69,21 +69,21 @@ function TC.Build()
     if TC.frame then return end
 
     if type(TC.tabs) ~= "table" or #TC.tabs == 0 then
-        error("Données de démonstration indisponibles : TC.tabs n’a pas été chargé. Vérifiez DemoData.lua, puis utilisez /reload et réessayez.")
+        error("Données de navigation indisponibles : TC.tabs n’a pas été chargé. Vérifiez ChatViews.lua, puis utilisez /reload et réessayez.")
     end
     if type(TC.views) ~= "table" then
-        error("Données de démonstration indisponibles : TC.views n’a pas été chargé. Vérifiez DemoData.lua, puis utilisez /reload et réessayez.")
+        error("Données de navigation indisponibles : TC.views n’a pas été chargé. Vérifiez ChatViews.lua, puis utilisez /reload et réessayez.")
     end
     for index, tab in ipairs(TC.tabs) do
         if type(tab) ~= "table" or type(tab.key) ~= "string" or type(tab.title) ~= "string" then
-            error("Données de démonstration invalides : onglet " .. tostring(index) .. " incomplet dans DemoData.lua.")
+            error("Données de navigation invalides : onglet " .. tostring(index) .. " incomplet dans ChatViews.lua.")
         end
         local tabView = TC.views[tab.key]
         if type(tabView) ~= "table" then
-            error("Données de démonstration incomplètes : vue manquante pour l’onglet '" .. tab.key .. "' dans DemoData.lua.")
+            error("Données de navigation incomplètes : vue manquante pour l’onglet '" .. tab.key .. "' dans ChatViews.lua.")
         end
         if type(tabView.threads) ~= "table" or type(tabView.messages) ~= "table" then
-            error("Données de démonstration incomplètes : fils ou messages absents pour l’onglet '" .. tab.key .. "' dans DemoData.lua.")
+            error("Données de navigation incomplètes : fils ou messages absents pour l’onglet '" .. tab.key .. "' dans ChatViews.lua.")
         end
     end
 
@@ -93,11 +93,6 @@ function TC.Build()
     end
     activeTab = activeTab or TC.tabs[1]
     local view = TC.views[activeTab.key]
-    local activeThreadExists = false
-    for _, item in ipairs(view.threads) do
-        if item.key == TC.activeThread then activeThreadExists = true; break end
-    end
-    if not activeThreadExists then TC.activeThread = view.threads[1] and view.threads[1].key or nil end
     TC.activeView = view
     TC.activeTabColor = activeTab.color
 
@@ -157,7 +152,7 @@ function TC.Build()
     topRule:SetPoint("TOPLEFT", frame, "TOPLEFT", 28, -56)
     topRule:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -28, -56)
 
-    local demo = TC.MakeText(frame, "GameFontNormal", "APERÇU — DONNÉES FICTIVES", 15, { 0.82, 0.63, 0.25 })
+    local demo = TC.MakeText(frame, "GameFontNormal", "RÉCEPTION DU CHAT", 15, { 0.82, 0.63, 0.25 })
     demo:SetPoint("TOP", frame, "TOP", 0, -29)
 
     local pin = TC.MakeButton(frame, "", 40, 36, function()
@@ -227,7 +222,16 @@ function TC.Build()
         TC.messageScroll:SetPoint("TOPLEFT", right, "TOPLEFT", 0, -54)
         TC.messageScroll:SetPoint("BOTTOMRIGHT", compose, "TOPRIGHT", 0, 7)
     end
-    TC.RefreshConversation(nil)
+    local selectedThread
+    for _, item in ipairs(view.threads) do
+        if item.key == TC.activeThread then selectedThread = item; break end
+    end
+    TC.RefreshConversation(selectedThread)
+    TC.OnChatMessage = function(updatedView)
+        if updatedView == view and frame:IsShown() then
+            TC.messageScroll:AppendMessages()
+        end
+    end
 
     TC.demoNotice = TC.MakeText(frame, "GameFontDisableSmall", "", 12, TC.colors.muted)
     TC.demoNotice:SetPoint("BOTTOM", frame, "BOTTOM", 0, 85)
@@ -247,26 +251,32 @@ function TC.Build()
     fill:SetVertexColor(activeTab.color[1], activeTab.color[2], activeTab.color[3], 1)
     local relief = logo:CreateTexture(nil, "ARTWORK")
     relief:SetAllPoints(logo)
+    relief:SetTexCoord(4/256, 252/256, 4/256, 252/256)
     relief:SetTexture("Interface\\AddOns\\Tchatchimie\\Textures\\MedallionDisc.tga")
     local emblem = logo:CreateTexture(nil, "OVERLAY")
     emblem:SetAllPoints(logo)
+    emblem:SetTexCoord(4/256, 252/256, 4/256, 252/256)
     emblem:SetTexture("Interface\\AddOns\\Tchatchimie\\Textures\\MedallionLetter.tga")
 
     local ribbon = CreateFrame("Frame", nil, frame)
     ribbon:SetPoint("BOTTOMLEFT", TC.bottomBar, "BOTTOMLEFT", 0, 0)
     ribbon:SetSize(TC.leftColumnWidth or leftWidth, medallionSize)
-    ribbon:SetFrameLevel(logo:GetFrameLevel() + 1)
+    ribbon:SetFrameLevel(logo:GetFrameLevel() - 1)
     ribbon:EnableMouse(false)
     local curveAccent = ribbon:CreateTexture(nil, "OVERLAY")
-    curveAccent:SetSize(medallionSize * 2, medallionSize)
+    local curveWidth = math.min(leftWidth, medallionSize * 2)
+    curveAccent:SetSize(curveWidth, medallionSize * 2)
+    curveAccent:SetTexCoord(0, curveWidth / (medallionSize * 2), 0, 1)
     curveAccent:SetPoint("BOTTOMLEFT", ribbon, "BOTTOMLEFT", 0, 0)
     curveAccent:SetTexture("Interface\\AddOns\\Tchatchimie\\Textures\\ActiveCurveAccent.tga")
     curveAccent:SetVertexColor(activeTab.color[1], activeTab.color[2], activeTab.color[3], 1)
-    local glowLine = ribbon:CreateTexture(nil, "OVERLAY")
-    glowLine:SetPoint("TOPLEFT", ribbon, "TOPLEFT", medallionSize * 2, 0)
-    glowLine:SetPoint("BOTTOMRIGHT", ribbon, "BOTTOMRIGHT", 0, 0)
-    glowLine:SetTexture("Interface\\AddOns\\Tchatchimie\\Textures\\ActiveTabGlowLine.tga")
-    glowLine:SetVertexColor(activeTab.color[1], activeTab.color[2], activeTab.color[3], 1)
+    if leftWidth > medallionSize * 2 then
+        local glowLine = ribbon:CreateTexture(nil, "OVERLAY")
+        glowLine:SetPoint("TOPLEFT", ribbon, "TOPLEFT", medallionSize * 2, 0)
+        glowLine:SetPoint("BOTTOMRIGHT", ribbon, "BOTTOMRIGHT", 0, 0)
+        glowLine:SetTexture("Interface\\AddOns\\Tchatchimie\\Textures\\ActiveTabGlowLine.tga")
+        glowLine:SetVertexColor(activeTab.color[1], activeTab.color[2], activeTab.color[3], 1)
+    end
 
     frame:Hide()
 end
