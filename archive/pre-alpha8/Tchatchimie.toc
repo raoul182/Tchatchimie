@@ -1,0 +1,25 @@
+## Interface: 16001
+## Title: Tchatchimie
+## Notes: Interface de discussion alchimique.
+## Version: 0.2-alpha2.3.12
+## SavedVariables: TchatchimieDB
+
+Core.lua
+Layout.lua
+Conversations.lua
+Composer.lua
+Interactions.lua
+Appearance.lua
+InterfaceOptions.lua
+DetachedWindows.lua
+GlassConnection.lua
+Diagnostic.lua
+ComposerFix.lua
+Destinations.lua
+Keyboard.lua
+Whispers.lua
+NativeButtons.lua
+HoverPreview.lua
+ChatFilters.lua
+ClickBehavior.lua
+NativeConceal.lua
