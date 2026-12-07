@@ -1,5 +1,50 @@
 local TC = TchatchimieUI
 
+function TC.SetFontSize(text, size)
+    local font, current, flags = text:GetFont()
+    if font and current ~= size then text:SetFont(font, size, flags) end
+end
+
+function TC.FitSingleLine(region, value, width, preferredSize)
+    width = math.max(1, width)
+    region:SetText(value)
+    region:SetWordWrap(false)
+    region:SetNonSpaceWrap(false)
+    region:SetMaxLines(1)
+    region:SetWidth(width)
+    region:SetHeight(0)
+
+    local size = preferredSize
+    TC.SetFontSize(region, size)
+
+    local measured = region:GetUnboundedStringWidth() or 0
+    if measured > width then
+        size = math.max(1, math.floor(size * width / measured))
+        TC.SetFontSize(region, size)
+
+        while size > 1 and region:GetUnboundedStringWidth() > width do
+            size = size - 1
+            TC.SetFontSize(region, size)
+        end
+    end
+
+    return math.max(size, math.ceil(region:GetStringHeight() or size))
+end
+
+function TC.LayoutWrappedText(region, value, width, size)
+    TC.SetFontSize(region, size)
+    region:SetWidth(width)
+    region:SetMaxLines(0)
+    region:SetWordWrap(true)
+    region:SetNonSpaceWrap(true)
+    region:SetJustifyV("TOP")
+    -- Let the native FontString determine its height from the final width and text.
+    region:SetHeight(0)
+    region:SetText(value)
+    return math.ceil(math.max(size, region:GetHeight() or 0, region:GetStringHeight(),
+        (region:GetNumLines() or 0) * (region:GetLineHeight() or size)))
+end
+
 TC.colors = {
     gold = { 1.00, 0.64, 0.10 },
     goldBright = { 1.00, 0.78, 0.24 },
@@ -119,6 +164,28 @@ function TC.SetPanelBorderColor(frame, r, g, b, a)
     end
 end
 
+function TC.SetBubbleBorder(frame, enabled)
+    if frame._tcNativeBackdrop and type(frame.SetBackdrop) == "function" then
+        local ok = pcall(frame.SetBackdrop, frame, {
+            bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+            edgeFile = enabled and "Interface\\Tooltips\\UI-Tooltip-Border" or nil,
+            tile = true,
+            tileSize = 16,
+            edgeSize = 7,
+            insets = { left = 2, right = 2, top = 2, bottom = 2 },
+        })
+        if ok then
+            frame:SetBackdropBorderColor(0.52, 0.48, 0.40, enabled and 1 or 0)
+            return
+        end
+    end
+    if frame._tcBackdropFallback then
+        for _, edge in ipairs(frame._tcBackdropFallback.edges) do
+            if enabled then edge:Show() else edge:Hide() end
+        end
+    end
+end
+
 function TC.MakeButton(parent, text, width, height, onClick)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(width, height)
@@ -142,28 +209,30 @@ function TC.MakeScrollPane(parent, name, width, height)
     scroll:SetSize(width, height)
     scroll:EnableMouseWheel(true)
     local child = CreateFrame("Frame", nil, scroll)
-    child:SetSize(width - 18, height)
+    child:SetSize(width - 9, height)
     scroll:SetScrollChild(child)
 
     local track = scroll:CreateTexture(nil, "BACKGROUND")
-    track:SetColorTexture(0.10, 0.09, 0.07, 0.8)
-    track:SetWidth(7)
+    track:SetColorTexture(0.15, 0.16, 0.17, 0.65)
+    track:SetWidth(2)
     track:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", -1, -3)
     track:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", -1, 3)
 
     local slider = CreateFrame("Slider", nil, scroll)
     slider:SetOrientation("VERTICAL")
-    slider:SetWidth(9)
+    slider:SetWidth(7)
     slider:SetPoint("TOP", track, "TOP", 0, 0)
     slider:SetPoint("BOTTOM", track, "BOTTOM", 0, 0)
     slider:SetMinMaxValues(0, 0)
     slider:SetValue(0)
-    slider:SetValueStep(24)
+    slider:SetValueStep(1)
     slider:SetThumbTexture("Interface\\Buttons\\WHITE8X8")
     local thumb = slider:GetThumbTexture()
     if thumb then
-        thumb:SetSize(9, 36)
-        thumb:SetColorTexture(0.73, 0.52, 0.21, 0.9)
+        thumb:SetSize(3, 23)
+        thumb:SetColorTexture(0.33, 0.34, 0.36, 0.9)
+        slider:SetScript("OnEnter", function() thumb:SetColorTexture(0.48, 0.49, 0.51, 0.95) end)
+        slider:SetScript("OnLeave", function() thumb:SetColorTexture(0.33, 0.34, 0.36, 0.9) end)
     end
     slider:SetScript("OnValueChanged", function(self, value)
         scroll:SetVerticalScroll(value)
@@ -174,19 +243,31 @@ function TC.MakeScrollPane(parent, name, width, height)
         slider:SetValue(math.max(0, math.min(maximum, value)))
     end)
     scroll.slider = slider
+    scroll.track = track
     scroll.child = child
     scroll.viewHeight = height
+    scroll.contentHeight = 0
+    track:Hide()
+    slider:Hide()
     return scroll
 end
 
-function TC.SetScrollContent(scroll, contentHeight)
+function TC.SetScrollContent(scroll, contentHeight, requested)
+    scroll.contentHeight = contentHeight
     local child = scroll.child
     child:SetHeight(math.max(contentHeight, scroll.viewHeight))
     local maxScroll = math.max(0, contentHeight - scroll.viewHeight)
+    local offset = requested == true and maxScroll or (type(requested) == "number" and requested or scroll.slider:GetValue())
+    offset = math.max(0, math.min(maxScroll, offset))
     scroll.slider:SetMinMaxValues(0, maxScroll)
+    scroll.slider:SetValue(offset)
+    if scroll.UpdateScrollChildRect then scroll:UpdateScrollChildRect() end
+    scroll:SetVerticalScroll(offset)
     if maxScroll == 0 then
         scroll.slider:Hide()
+        scroll.track:Hide()
     else
         scroll.slider:Show()
+        scroll.track:Show()
     end
 end

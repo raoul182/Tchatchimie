@@ -1,14 +1,36 @@
 ## Interface: 16001
 ## Title: Tchatchimie
-## Notes: Réception du chat natif — phase 3.1.
-## Version: 0.3.0-alpha10
+## Notes: Intégration du chat natif et liens interactifs.
+## Version: 0.6.0-alpha22
 ## SavedVariables: TchatchimieV3DB
+## SavedVariablesPerCharacter: TchatchimieSessionHistory
+## OptionalDeps: Blizzard_Menu, Blizzard_ChatFrame
 
 Bootstrap.lua
 ChatViews.lua
+CustomTabs.lua
+WhisperRouting.lua
+ConversationStore.lua
+BattleNetContacts.lua
+NotificationMedallions.lua
+SessionHistory.lua
+FilterExamples.lua
+ConfigFilters.lua
+FilterRouting.lua
 ChatReception.lua
+DirectChatReception.lua
+ChatSend.lua
+NativeChat.lua
+ChatLinks.lua
 Widgets.lua
+Appearance.lua
+Configuration.lua
+ThreadIcons.lua
 Sidebar.lua
+ChatCopy.lua
 Conversation.lua
 BottomBar.lua
+WindowGeometry.lua
 Window.lua
+DetachedWindows.lua
+
